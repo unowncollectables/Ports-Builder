@@ -46,7 +46,7 @@ cias/jka3ds.cia  Jedi Academy installer
 
 ## Which builds are pinned
 
-The builder ships **exact, tested builds** of each port — it does not compile anything itself:
+The builder carries **exact, tested builds** of each port — and, like the Pokémon patch-builder, it **makes the installer itself, on your machine, during the Build step**. A finished `.cia` is never shipped, in the repo or in any release:
 
 | Game | Pinned build | Version |
 |---|---|---|
@@ -54,7 +54,9 @@ The builder ships **exact, tested builds** of each port — it does not compile 
 | Jedi Academy | M5B25 | 30.0.0 |
 | Jak and Daxter | — (in development) | — |
 
-"Pinned" means the installer files bundled with the builder are fixed to those builds, recorded in `data/pins.json` with their hashes and sizes, and the builder verifies them before use. A new port build only reaches you when a new Ports Builder release pins it — so what you install is always a build that was tested as-is.
+"Pinned" means the builder carries each build as a **payload**: the port's own program code, icon, banner and packaging parts in non-CIA form, under `assets/payload/<game>/`, with every part's size and SHA-256 recorded in that payload's `manifest.json` (the index lives in `data/pins.json`). Before building, the app verifies every part against its manifest; when you press Build, it assembles the installer from those parts — same title ID, same version, same content as the pinned build — and checks the finished installer before it goes anywhere near your SD card.
+
+Each assembled installer also carries that game's own HOME-menu banner: original wordmark art in the ports' house style, with a short original sound composed for each game. (The pinned builds themselves shipped without a banner; the banner is part of what the builder adds when it makes the installer.)
 
 ## Troubleshooting
 
@@ -70,11 +72,11 @@ In every case your original files are safe: the builder only reads them, and sto
 
 **Project layout:**
 
-- `pb/` — the app itself: window and wizard code, validation (`validate.py`), output/package building (`output.py`), pinned-build handling (`pins.py`), and `helptext.py`, which holds *every* word the app shows the user (labels, tooltips, help pages, error messages) so the writing can be reviewed in one place.
-- `data/` — `pins.json` (the pinned CIAs: file, SHA-256, size, build label, version, title ID) and `data/manifests/` (the known-good file lists each game is checked against).
+- `pb/` — the app itself: window and wizard code, validation (`validate.py`), output/package building (`output.py`), pinned-build handling (`pins.py`), the pure-Python CIA assembler (`cia.py`), and `helptext.py`, which holds *every* word the app shows the user (labels, tooltips, help pages, error messages) so the writing can be reviewed in one place.
+- `data/` — `pins.json` (the pinned builds: which payload each game uses, build label, version, title ID) and `data/manifests/` (the known-good file lists each game is checked against).
 - `templates/` — the port author's own small config files shipped with a package (Sam's PersistentSymbols.ini). No game data. Anything that ships with a retail game is never bundled: Sam's controls file (Controls0.ctl), for example, is copied from the user's own install at build time, like the game data itself.
-- `tools/` — `check_no_game_data.py` (the guard, below), plus manifest and icon generators.
-- `assets/cia/` — the pinned installer `.cia` files, and nothing else.
+- `tools/` — `check_no_game_data.py` (the guard, below), manifest and icon generators, `make_payload.py` (splits a finished build's CIA into a payload — maintainer-side, run locally), and `make_banners.py` (the original banner art and sounds).
+- `assets/payload/<game>/` — each pinned build in non-CIA form: program code, icon, banner, packaging parts and a `manifest.json` hashing every part. Never a finished `.cia`.
 - `tests/` — the self-test suite.
 - `docs/RELEASING.md` — the full release procedure.
 
@@ -87,7 +89,7 @@ python tools/check_no_game_data.py   # must print PASS
 
 **Building the exe:** on Windows, double-click `build_exe.bat` (PyInstaller, one file). Releases are built by GitHub Actions instead: bump `VERSION` in `pb/__init__.py`, run the guard and tests, tag `v*`, and the `release-exe.yml` workflow builds `PortsBuilder.exe` on a Windows runner and attaches it to the release. See `docs/RELEASING.md`.
 
-**The no-game-data rule for contributors:** nothing from any game may ever enter this repo — no `.gro`, `.pk3`, `.iso` or other game-data files, nothing under `assets/cia/` except the pinned `.cia` files, and no file over 8 MiB outside `assets/cia/`. `tools/check_no_game_data.py` enforces this and must pass before any release. All game data reaches a user's SD card only from that user's own copy, at build time, on their machine.
+**The no-game-data rule for contributors:** nothing from any game may ever enter this repo — no `.gro`, `.pk3`, `.iso` or other game-data files, no finished `.cia` anywhere (installers are assembled at build time, never shipped), `assets/payload/` holds only `.bin`/`.cbmd`/`manifest.json` payload parts, and no file over 8 MiB anywhere. `tools/check_no_game_data.py` enforces this and must pass before any release. All game data reaches a user's SD card only from that user's own copy, at build time, on their machine.
 
 ## License and credits
 
