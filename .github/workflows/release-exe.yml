@@ -1,0 +1,24 @@
+# Builds PortsBuilder.exe on GitHub's Windows machines so beginners can just download it.
+# The exe contains only the builder code, the port author's own CIAs and text templates.
+# No game data is ever involved; users supply their own game files.
+name: Build Windows exe
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m pip install pyinstaller
+      - run: python -m PyInstaller --noconfirm --onefile --windowed --name PortsBuilder --icon assets/icon.ico --add-data "data/manifests;data/manifests" --add-data "data/pins.json;data" --add-data "templates;templates" --add-data "assets/cia;assets/cia" --add-data "assets/icon.png;assets" ports_builder.py
+      - uses: actions/upload-artifact@v4
+        with: { name: PortsBuilder, path: dist/PortsBuilder.exe }
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with: { files: dist/PortsBuilder.exe }
