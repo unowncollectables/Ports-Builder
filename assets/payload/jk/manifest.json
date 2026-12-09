@@ -1,0 +1,58 @@
+{
+ "build_label": "M5B25",
+ "content_id": 497747890,
+ "content_type": 0,
+ "engine_version": "30.0.0",
+ "game": "jk",
+ "origin": {
+  "cia_file": "jka3ds.cia",
+  "cia_sha256": "1a3350e808fb2fab61f4dc62a8519e6c7838a74aabca0bf0da6f93ade7f80aea",
+  "cia_size": 2569152
+ },
+ "out_name": "jka3ds.cia",
+ "parts": {
+  "banner.cbmd": {
+   "sha256": "4a353d19cc58b4cff4af441c0a8695f13e5221a1d55604487cddaa33c31a1537",
+   "size": 336104
+  },
+  "certs.bin": {
+   "sha256": "c72e1ca561dc9bc80558589c63081c8a1078df4299803a6858f041f9cb10e635",
+   "size": 2560
+  },
+  "code.bin": {
+   "sha256": "95a44631f03987c5f8df8a6e8aa9c7ec03cf564207e6f78cb67298103f406c6c",
+   "size": 2513788
+  },
+  "exheader.bin": {
+   "sha256": "d840bce63eae4260e0db362ae9a18c793952bea0261d6727dc8069b316422ceb",
+   "size": 2048
+  },
+  "icon.bin": {
+   "sha256": "da53dd3a3939e0c714c3d12de47118ea14a8246656299bdc3401fd8bc88f46d8",
+   "size": 14016
+  },
+  "logo.bin": {
+   "sha256": "62a5a1f9091aefb46b52e31fbeca2fdba9a99fe2473237e21e35b8d2e5659dff",
+   "size": 8192
+  },
+  "meta.bin": {
+   "sha256": "31e85be2caf42847465e2208b6e977952bcbdd59010028ca0ae1cb1ec1f246ec",
+   "size": 15040
+  },
+  "ncch_header.bin": {
+   "sha256": "6fe58a422ccb963aa05a5e27e9f9f6769deb813772d51f59171b47e7a8b060f5",
+   "size": 512
+  },
+  "ticket.bin": {
+   "sha256": "04acfabb897b880f9d8e5a7ddb63d440b9748585c899185b8c85c8d84f8361ee",
+   "size": 848
+  },
+  "tmd.bin": {
+   "sha256": "80d8e4c66528c4272e5337419f7b4c3c15f381a2ac08f0ba9efc681ed4bb750f",
+   "size": 2868
+  }
+ },
+ "product_code": "CTR-P-JKM4",
+ "title_id": "0x0004000004A4C200",
+ "title_version_raw": 30720
+}
