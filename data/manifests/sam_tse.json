@@ -1,0 +1,66 @@
+{
+  "id": "sam-tse",
+  "game": "sam",
+  "part_label": "The Second Encounter",
+  "dest_root": "sam3ds-tse/data",
+  "anchor_files": [
+    "SE1_00.gro"
+  ],
+  "wrong_game": [
+    {
+      "file": "1_00c.gro",
+      "means_id": "sam-tfe",
+      "means_label": "The First Encounter"
+    }
+  ],
+  "files": [
+    {
+      "src": "SE1_00.gro",
+      "size": 271463074,
+      "sha256": "066fc63647381dafd338965b6411806633249801cdae8e81385baf4f7fd3affc",
+      "what": "main game archive"
+    },
+    {
+      "src": "SE1_00_Extra.gro",
+      "size": 13411480,
+      "sha256": "330d39360bf1e8c583810f41c283181c01ac3914c6c7cb29a9e5b16f81d6f5b1",
+      "what": "extra content archive"
+    },
+    {
+      "src": "SE1_00_ExtraTools.gro",
+      "size": 1906215,
+      "sha256": "a2b737a2217031444244e6ea84248f1ab0fc0f6818e5da97235e7ca638e1731a",
+      "what": "extra tools archive"
+    },
+    {
+      "src": "SE1_00_Levels.gro",
+      "size": 19218322,
+      "sha256": "56039cbaaf9b7d4a5f6cc5afdf46df778eb4b49c1fe20ec0eec79c9126d533f9",
+      "what": "levels archive"
+    },
+    {
+      "src": "SE1_00_Logo.gro",
+      "size": 17995,
+      "sha256": "feaffb582ce9ad48e3c9c9bb25596ac394304ce82bfc7d2498ba342b495c3b2d",
+      "what": "logo archive"
+    },
+    {
+      "src": "SE1_00_Music.gro",
+      "size": 55129210,
+      "sha256": "b25d57684badd584c87a6952ba74591ff82ef2b7edc6262b8dba15a3c4f564b1",
+      "what": "music archive"
+    },
+    {
+      "src": "1_04_patch.gro",
+      "size": 23553,
+      "sha256": "dcc071443c4b9b09a85f973d410b918e53b71f61a3e2e2320a9b1b9405c570aa",
+      "what": "patch archive"
+    },
+    {
+      "src": "1_07_tools.gro",
+      "size": 8749,
+      "sha256": "10cb425d46476e770ed890a975857880973837fd49d6741dc9da6419029c1c06",
+      "what": "tools archive"
+    }
+  ]
+}

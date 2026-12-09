@@ -1,0 +1,276 @@
+{
+  "id": "sam-tfe",
+  "game": "sam",
+  "part_label": "The First Encounter",
+  "dest_root": "sam3ds/data",
+  "anchor_files": [
+    "1_00c.gro"
+  ],
+  "wrong_game": [
+    {
+      "file": "SE1_00.gro",
+      "means_id": "sam-tse",
+      "means_label": "The Second Encounter"
+    }
+  ],
+  "files": [
+    {
+      "src": "1_00c.gro",
+      "size": 201152043,
+      "sha256": "a7b6b62f80b1719ee7fbed0eba7db142c2a0ea36d77ce4ab77f69a99abb89422",
+      "what": "main game archive"
+    },
+    {
+      "src": "1_00_music.gro",
+      "size": 71825740,
+      "sha256": "7e1f37434175f53dc39361eb81ba26c2ecc9e495c76ed86a4685acdcb4b4116c",
+      "what": "music archive"
+    },
+    {
+      "src": "1_00c_Logo.gro",
+      "size": 17995,
+      "sha256": "feaffb582ce9ad48e3c9c9bb25596ac394304ce82bfc7d2498ba342b495c3b2d",
+      "what": "logo archive"
+    },
+    {
+      "src": "1_00c_scripts.gro",
+      "size": 10859,
+      "sha256": "5ae16b0a3e153a0fac632421804e247ff15d11d163ce4c55cdd0f37c2b2fe6de",
+      "what": "scripts archive"
+    },
+    {
+      "src": "1_04_patch.gro",
+      "size": 23553,
+      "sha256": "dcc071443c4b9b09a85f973d410b918e53b71f61a3e2e2320a9b1b9405c570aa",
+      "what": "patch archive"
+    },
+    {
+      "src": "Levels/01_Hatshepsut.vis",
+      "size": 1,
+      "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "what": "level visibility data: Hatshepsut"
+    },
+    {
+      "src": "Levels/01_Hatshepsut.wld",
+      "size": 2925991,
+      "sha256": "0505c59df39efb529f3dbb12bebc185d1f97572ea256e6a1525dfd1da2f90fef",
+      "what": "level: Hatshepsut"
+    },
+    {
+      "src": "Levels/01_HatshepsutTbn.tex",
+      "size": 49248,
+      "sha256": "7b00f09526b096457abb84fa1694431303a7b47ffa8ccb2eef582291da21cd4f",
+      "what": "level thumbnail: Hatshepsut"
+    },
+    {
+      "src": "Levels/02_SandCanyon.wld",
+      "size": 3891256,
+      "sha256": "daa7089d342d9d664e1430b56efbfadba69a3c15a833ae2ad0cb7fd34369ed49",
+      "what": "level: Sand Canyon"
+    },
+    {
+      "src": "Levels/02_SandCanyonTbn.tex",
+      "size": 49248,
+      "sha256": "f03a23628cf7db1fad823294ddf1f78e18992175540adb37956c4270d49176d8",
+      "what": "level thumbnail: Sand Canyon"
+    },
+    {
+      "src": "Levels/03_TombOfRamses.wld",
+      "size": 5499042,
+      "sha256": "12268d9c205a03a2c569558cd4e74eb9b7df8440409a032d0d9f49050f43c671",
+      "what": "level: Tomb Of Ramses"
+    },
+    {
+      "src": "Levels/03_TombOfRamsesTbn.tex",
+      "size": 49248,
+      "sha256": "493a3507842cb9384e7a4c38d1635ed77d423514f7d22afce5c0f4a88ff538bf",
+      "what": "level thumbnail: Tomb Of Ramses"
+    },
+    {
+      "src": "Levels/04_ValleyOfTheKings.wld",
+      "size": 6029100,
+      "sha256": "ee72463be0b0bd29dacaf5989934d8fe691a02470e42682a9af27700cc3d60b3",
+      "what": "level: Valley Of The Kings"
+    },
+    {
+      "src": "Levels/04_ValleyOfTheKingsTbn.tex",
+      "size": 49248,
+      "sha256": "67afe25c64b81f1af5d54fbb85af769b30bb38bc9f4d8ed2d7614e9ebbea3c33",
+      "what": "level thumbnail: Valley Of The Kings"
+    },
+    {
+      "src": "Levels/05_MoonMountains.wld",
+      "size": 2560107,
+      "sha256": "98fe2843aa9fb9c3a4c760bb692967a24e76713f1cebac6a556c9943b345da2a",
+      "what": "level: Moon Mountains"
+    },
+    {
+      "src": "Levels/05_MoonMountainsTbn.tex",
+      "size": 49248,
+      "sha256": "69b7ff6f4edc2b5c4dc609b4f1c4b9b69ff04b7902a84ee37b24d0995a99d03d",
+      "what": "level thumbnail: Moon Mountains"
+    },
+    {
+      "src": "Levels/06_Oasis.wld",
+      "size": 2597482,
+      "sha256": "121d911cdd13f027e4c7f8e3f4227c5b0d798a2f2e252fcb521d83c1453a896f",
+      "what": "level: Oasis"
+    },
+    {
+      "src": "Levels/06_OasisTbn.tex",
+      "size": 49248,
+      "sha256": "50be48774fded327c1021fd62a68559a31679b5f2cc8e64eeae72e3a48c78ec9",
+      "what": "level thumbnail: Oasis"
+    },
+    {
+      "src": "Levels/07_Dunes.wld",
+      "size": 1714447,
+      "sha256": "bf237addf3606341f108b7040862048f4a71ed4c2b02fac824c143d98cbc15fd",
+      "what": "level: Dunes"
+    },
+    {
+      "src": "Levels/07_DunesTbn.tex",
+      "size": 49248,
+      "sha256": "ad61bf88e517235351a806e4ac93ad470c7d449b9ebe445d6ddc7e7b13898f3b",
+      "what": "level thumbnail: Dunes"
+    },
+    {
+      "src": "Levels/08_Suburbs.wld",
+      "size": 1424078,
+      "sha256": "b31faae49dc9293079b65ea259bb2ba124b6ceb3b9fd4b2348419e5ae03969a2",
+      "what": "level: Suburbs"
+    },
+    {
+      "src": "Levels/08_SuburbsTbn.tex",
+      "size": 49248,
+      "sha256": "fbcaedf25d954a1531e09a8cdecceb8fc703c2058f51c066bfa5ebae39cfb3c1",
+      "what": "level thumbnail: Suburbs"
+    },
+    {
+      "src": "Levels/09_Sewers.wld",
+      "size": 1581065,
+      "sha256": "17c197951a346cd7781977d9f19a93e7e1878dc9ee61d82c36e2d4e104b5c1b6",
+      "what": "level: Sewers"
+    },
+    {
+      "src": "Levels/09_SewersTbn.tex",
+      "size": 49248,
+      "sha256": "209f9b7250aab5f824e400d4d93c8d8a11a885010b0063e0cf36e9e39327c5e8",
+      "what": "level thumbnail: Sewers"
+    },
+    {
+      "src": "Levels/10_Metropolis.wld",
+      "size": 3292130,
+      "sha256": "7a47beb71a542ce0dc87aaf3520a357aae37e5556995a58faad41c517d9a5404",
+      "what": "level: Metropolis"
+    },
+    {
+      "src": "Levels/10_MetropolisTbn.tex",
+      "size": 49248,
+      "sha256": "94739a1838d7fab9bba8a667efb65f02f2d27dc9286b89513df44ec195bd8154",
+      "what": "level thumbnail: Metropolis"
+    },
+    {
+      "src": "Levels/11_AlleyOfSphinxes.wld",
+      "size": 1989452,
+      "sha256": "df48620aead70271f87dc1188bac767ea93046c59da3640dc5c0609d1bb86a92",
+      "what": "level: Alley Of Sphinxes"
+    },
+    {
+      "src": "Levels/11_AlleyOfSphinxesTbn.tex",
+      "size": 49248,
+      "sha256": "17fee05b69c7a4f73bd7f5c0fe047d84aa961b1af1b769382985c7ea7ed3d3c1",
+      "what": "level thumbnail: Alley Of Sphinxes"
+    },
+    {
+      "src": "Levels/12_Karnak.wld",
+      "size": 8735410,
+      "sha256": "af9f67df0290a28b35fd205a6ee128c8392c92c5d9ff88dcb2830e5c609d834e",
+      "what": "level: Karnak"
+    },
+    {
+      "src": "Levels/12_KarnakTbn.tex",
+      "size": 49248,
+      "sha256": "81a2261dfed3412cbf683ed1b27bedd6f7005a6ce40ab6f446c6416d89a4e628",
+      "what": "level thumbnail: Karnak"
+    },
+    {
+      "src": "Levels/13_Luxor.wld",
+      "size": 5524193,
+      "sha256": "712b5fa464eaff1967de885420141c0ea2db9b8c9a0c9a3fe0b31bc6c9217713",
+      "what": "level: Luxor"
+    },
+    {
+      "src": "Levels/13_LuxorTbn.tex",
+      "size": 49248,
+      "sha256": "7f806767dd860d56eb731061be4c9577a8052dc4da1975cc3d2d6dc120c08d6f",
+      "what": "level thumbnail: Luxor"
+    },
+    {
+      "src": "Levels/14_SacredYards.wld",
+      "size": 3787700,
+      "sha256": "fdf33a32a9879c40878c49237b201b91e1754f6dab4fab0e7a7b76f4125a1cef",
+      "what": "level: Sacred Yards"
+    },
+    {
+      "src": "Levels/14_SacredYardsTbn.tex",
+      "size": 49248,
+      "sha256": "9347db099e663c214626fc18fd31b5ca37cc757c20df259e48a35f02319c4a43",
+      "what": "level thumbnail: Sacred Yards"
+    },
+    {
+      "src": "Levels/15_TheGreatPyramid.wld",
+      "size": 2957293,
+      "sha256": "6f6729edf4a3611802d4e7f24b78e247d401819d7a48eb696cf7f85b56449a0f",
+      "what": "level: The Great Pyramid"
+    },
+    {
+      "src": "Levels/15_TheGreatPyramidTbn.tex",
+      "size": 49248,
+      "sha256": "c69bf366bd4f540ff83648c0131728df0f4e6a1441e049eebebe610c4ff7490d",
+      "what": "level thumbnail: The Great Pyramid"
+    },
+    {
+      "src": "Levels/Intro.wld",
+      "size": 4122270,
+      "sha256": "32b07f096f86112ecd425bc391842221c91636c34b811e3ef3ccff713d5fd9b7",
+      "what": "level: Intro"
+    },
+    {
+      "src": "Levels/KarnakDemo.wld",
+      "size": 8339038,
+      "sha256": "bafcd338f11e783b1d792748ffee547f8e28a7f00d9b0b98904c0e63591da7ee",
+      "what": "level: Karnak Demo"
+    },
+    {
+      "src": "Levels/KarnakDemoTbn.tex",
+      "size": 49248,
+      "sha256": "2666afa02c05adb685a2da17e55bb9df13474e54c2f974ef32e5a2450534db4f",
+      "what": "level thumbnail: Karnak Demo"
+    },
+    {
+      "src": "Levels/TechTest.wld",
+      "size": 2627091,
+      "sha256": "fc52763f8fe246d9a34e329c424e92024b260c4f1ca47043700343036b89f0fb",
+      "what": "level: Tech Test"
+    },
+    {
+      "src": "Levels/TechTestTbn.tex",
+      "size": 49248,
+      "sha256": "1e780b5dcefad48e47dad56b052f8438675c30cda9b07a600a56d59011348ee3",
+      "what": "level thumbnail: Tech Test"
+    },
+    {
+      "src": "Levels/Deathmatch/DesertTemple.wld",
+      "size": 747359,
+      "sha256": "5973c2829092804477b2220610d15b692d5ec17be749629b5088d8500bc9107b",
+      "what": "deathmatch level: Desert Temple"
+    },
+    {
+      "src": "Levels/Deathmatch/DesertTempleTbn.tex",
+      "size": 49248,
+      "sha256": "cd81ab511530b097825253511f0fe5c91932a5d1d54e15c54b9ef6594b072e88",
+      "what": "deathmatch level thumbnail: Desert Temple"
+    }
+  ]
+}
