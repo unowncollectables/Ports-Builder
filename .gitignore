@@ -1,0 +1,19 @@
+# Python / PyInstaller noise
+build/
+dist/
+*.spec
+__pycache__/
+*.pyc
+PortsBuilder.exe
+
+# NEVER commit user game data.
+# Ports Builder ships only the builder code, the port author's own CIAs and
+# text templates. Game files always belong to the user and are supplied by
+# them at runtime - they must never enter this repo or a release.
+*.gro
+*.pk3
+*.iso
+*.nds
+*.sav
+/out/
+/builds-out/
