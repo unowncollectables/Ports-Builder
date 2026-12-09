@@ -1,0 +1,58 @@
+{
+ "build_label": "Build 49",
+ "content_id": 921014275,
+ "content_type": 0,
+ "engine_version": "1.49.0",
+ "game": "sam",
+ "origin": {
+  "cia_file": "sam3ds.cia",
+  "cia_sha256": "76c02b1a519bfeae87f80f89175db1aec8ab624bbc764a111f58daea09836121",
+  "cia_size": 4100544
+ },
+ "out_name": "sam3ds.cia",
+ "parts": {
+  "banner.cbmd": {
+   "sha256": "2fae97fcf3c1d84e95945dd99ca73d22d4105baf478ba904ae248ab0a1e12442",
+   "size": 227272
+  },
+  "certs.bin": {
+   "sha256": "c72e1ca561dc9bc80558589c63081c8a1078df4299803a6858f041f9cb10e635",
+   "size": 2560
+  },
+  "code.bin": {
+   "sha256": "2dc107d234ac16c9f42631aa40d48019bb4fa798418a1f9b35cff09b4b38b3bf",
+   "size": 4044820
+  },
+  "exheader.bin": {
+   "sha256": "a094f9ce2d433dcd9515ae52a4bccf818fa2299dbadbd4e9aa69837f5a132127",
+   "size": 2048
+  },
+  "icon.bin": {
+   "sha256": "5849925f5db4afcd553d5bafbd4358f4ad09b66356ec42fbc5048569295a16e4",
+   "size": 14016
+  },
+  "logo.bin": {
+   "sha256": "62a5a1f9091aefb46b52e31fbeca2fdba9a99fe2473237e21e35b8d2e5659dff",
+   "size": 8192
+  },
+  "meta.bin": {
+   "sha256": "c379c064ef2871c28d7be1dd53c82e909ad2e20a1dc50c627221b96e68d7a589",
+   "size": 15040
+  },
+  "ncch_header.bin": {
+   "sha256": "e4d4638240a35f8667f7e9a006398486122aa14ea3683727cb860cbaa02e7b28",
+   "size": 512
+  },
+  "ticket.bin": {
+   "sha256": "22e51ae98cf15aa958af7f3689fa767fad733a5d9f8f6c236ee19e95ff726b5b",
+   "size": 848
+  },
+  "tmd.bin": {
+   "sha256": "61f4ec5c6157f9884fd35963ff8c4f9313d7a9128148d22a60a8cd8ae08d977e",
+   "size": 2868
+  }
+ },
+ "product_code": "CTR-P-SAM19",
+ "title_id": "0x00040000053A1300",
+ "title_version_raw": 1808
+}
