@@ -1,9 +1,10 @@
 """Build / copy engine for Ports Builder.
 
 Assembles an SD-card-shaped output tree from validated game files,
-bundled templates and a pinned CIA, then copies that tree to an SD
-card root or zips it (the zip extracts at SD root directly -- its
-entries are the relative paths themselves, with no top-level folder).
+bundled templates and the installer (.cia) the app assembles from
+the port payload at build time, then copies that tree to an SD card
+root or zips it (the zip extracts at SD root directly -- its entries
+are the relative paths themselves, with no top-level folder).
 
 Every function takes a ``progress(frac, msg)`` callback (``frac`` is
 0.0-1.0 overall, by bytes where that makes sense) and raises
@@ -107,8 +108,9 @@ def plan_copies(parts, templates, cia):
     ``manifest["dest_root"] + "/" + src``.
 
     ``templates`` is a list of ``(template_abs_path, dest_rel)`` copied
-    verbatim. ``cia`` is ``(cia_abs_path, "cias/<out_name>")`` or None;
-    when present it is appended last.
+    verbatim. ``cia`` is ``(cia_abs_path, "cias/<out_name>")`` or None
+    -- the installer file the app assembled for this build (see
+    :mod:`pb.cia`); when present it is appended last.
 
     Returns a list of ``(src_abs, dest_rel)`` with ``dest_rel`` using
     forward slashes. Raises OutputError on a malformed input.

@@ -53,7 +53,8 @@ try:  # package import (python -m pb.wizard, or the app)
     from .manifests import load_manifest
     from .output import (OutputError, assemble, copy_to_sd, make_zip,
                          plan_copies, verify_tree)
-    from .pins import pin_for, pinned_cia_path, verify_pinned_cia
+    from .cia import CiaError, assemble_cia_to_file
+    from .pins import payload_path, pin_for, verify_payload
     from .settings import save_settings
     from .tooltips import add_tooltip
     from .validate import (check_settings_file, find_file, find_root,
@@ -65,7 +66,8 @@ except ImportError:  # loose script (python pb/wizard.py)
     from manifests import load_manifest  # type: ignore
     from output import (OutputError, assemble, copy_to_sd, make_zip,  # type: ignore
                         plan_copies, verify_tree)
-    from pins import pin_for, pinned_cia_path, verify_pinned_cia  # type: ignore
+    from cia import CiaError, assemble_cia_to_file  # type: ignore
+    from pins import payload_path, pin_for, verify_payload  # type: ignore
     from settings import save_settings  # type: ignore
     from tooltips import add_tooltip  # type: ignore
     from validate import (check_settings_file, find_file, find_root,  # type: ignore
@@ -100,7 +102,7 @@ FALLBACK_TEXT = {
     "check_failed_action": "Some files did not check out — the problems "
                            "are listed below.",
     "output_here": "Your package is here: {path}",
-    "cia_check_doing": "checking the installer file that comes with Ports Builder",
+    "cia_check_doing": "checking the port files that come with Ports Builder",
     "build_doing": "building your package",
     "check_doing": "checking your files",
     "user_file_ok_line": "Taken from your own copy: {path}",
@@ -747,29 +749,28 @@ class GameWizard(ttk.Frame):
                     detail="No SD card folder was picked."))
             return
 
-        # Refuse to ship a bundled CIA that fails its own pin check.
-        cia = None
-        cia_path = None
+        # The installer (.cia) is assembled during the build from the
+        # port payload that comes with Ports Builder -- no finished
+        # installer is bundled. Refuse to build if the payload fails
+        # its own checksum manifest.
+        payload_dir = None
+        out_name = None
         try:
-            cia_path = pinned_cia_path(self.key)
+            payload_dir = payload_path(self.key)
+            out_name = pin_for(self.key).get("out_name")
         except Exception:
-            cia_path = None
-        if cia_path is not None:
-            if not verify_pinned_cia(self.key):
+            payload_dir = None
+        if payload_dir is not None:
+            if not verify_payload(self.key):
                 messagebox.showerror(
                     self.game_name,
                     ERROR_TEXT["generic"].format(
                         doing=FALLBACK_TEXT["cia_check_doing"],
-                        detail="The bundled installer file does not match "
-                               "its recorded size/checksum, so it was not "
-                               "used. Reinstall Ports Builder and try again."))
+                        detail="The port files that come with Ports Builder "
+                               "do not match their recorded checksums, so "
+                               "nothing was built. Reinstall Ports Builder "
+                               "and try again."))
                 return
-            try:
-                out_name = pin_for(self.key).get("out_name")
-            except Exception:
-                out_name = None
-            if out_name:
-                cia = (cia_path, "cias/" + str(out_name))
 
         # Persist the build choices.
         self.settings["out_dir"] = out_dir or self.settings.get("out_dir", "")
@@ -807,29 +808,43 @@ class GameWizard(ttk.Frame):
                     push(("progress", lo + (hi - lo) * frac, msg))
                 return prog
 
+            # First, make the installer: assemble the CIA from the
+            # port payload, here on this PC. Its progress messages
+            # ("Building your CIA: ...") lead the build pane.
+            cia_share = 0.12
+            cia = None
+            if payload_dir is not None and out_name:
+                cia_dir = tempfile.mkdtemp(prefix="ports-builder-cia-")
+                cia_file = os.path.join(cia_dir, str(out_name))
+                try:
+                    assemble_cia_to_file(payload_dir, cia_file,
+                                         progress=seg(0.0, cia_share))
+                except CiaError as exc:
+                    raise OutputError(str(exc))
+                cia = (cia_file, "cias/" + str(out_name))
             copies = plan_copies(parts, templates, cia)
             if mode == "folder":
                 dest = os.path.join(out_dir, package_name)
-                assemble(copies, dest, seg(0.0, 0.9))
+                assemble(copies, dest, seg(cia_share, 0.92))
                 if verify:
-                    problems = verify_tree(copies, dest, seg(0.9, 1.0))
+                    problems = verify_tree(copies, dest, seg(0.92, 1.0))
                     if problems:
                         raise OutputError(ERROR_TEXT["verify_failed"].format(
                             file=problems[0]))
                 return {"location": dest, "open": dest}
             staging = tempfile.mkdtemp(prefix="ports-builder-")
-            assemble(copies, staging, seg(0.0, 0.6))
+            assemble(copies, staging, seg(cia_share, 0.62))
             if verify and mode == "zip":
-                problems = verify_tree(copies, staging, seg(0.6, 0.75))
+                problems = verify_tree(copies, staging, seg(0.62, 0.76))
                 if problems:
                     raise OutputError(ERROR_TEXT["verify_failed"].format(
                         file=problems[0]))
             if mode == "zip":
                 zip_path = os.path.join(out_dir, package_name + ".zip")
-                make_zip(staging, zip_path, seg(0.75, 1.0))
+                make_zip(staging, zip_path, seg(0.76, 1.0))
                 return {"location": zip_path, "open": out_dir}
             # SD: copy_to_sd does its own verify when asked.
-            copy_to_sd(staging, sd_root, seg(0.6, 1.0), verify=verify)
+            copy_to_sd(staging, sd_root, seg(0.62, 1.0), verify=verify)
             return {"location": sd_root, "open": sd_root}
 
         self._run_worker(work, self._build_done, self._build_failed)

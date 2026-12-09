@@ -26,10 +26,11 @@ APP_INTRO = (
     "Ports Builder takes game files from games you already own on "
     "this PC and puts them together into a package for your New "
     "Nintendo 3DS: the game data goes into folders for the SD card, "
-    "and an installer file (a .cia) goes with it so the game can "
-    "appear on your HOME Menu. You need your own copy of each game "
-    "-- nothing from any game is included in this app, and the app "
-    "does not download game files from anywhere."
+    "and the builder makes the game's installer file (a .cia) "
+    "itself, right here on this PC, so the game can appear on your "
+    "HOME Menu. You need your own copy of each game -- nothing from "
+    "any game is included in this app, and the app does not "
+    "download game files from anywhere."
 )
 
 APP_TITLE = "Ports Builder"
@@ -235,7 +236,7 @@ WIZARD_TEXT = {
         "explanation": "Checks your files, then makes the package in the place you chose.",
         "tooltip": "Starts the build. Your original game files are only read, never changed. You can keep using the PC while it works, but do not unplug the SD card until it says it is done.",
     },
-    "build_running": "Building... checking files first, then copying. Big games can take several minutes.",
+    "build_running": "Building... making your installer first, then copying. Big games can take several minutes.",
     "back": {
         "label": "Back",
         "explanation": "Goes back one step. Nothing you picked is lost.",
@@ -372,7 +373,10 @@ HELP_SECTIONS = [
         "card: sam3ds.cia for Serious Sam (one file covers both "
         "encounters) or jka3ds.cia for Jedi Academy. A .cia is the "
         "3DS's installer package -- FBI uses it to put the game's "
-        "icon on your HOME Menu.\n\n"
+        "icon on your HOME Menu. The builder makes that installer "
+        "itself during the build, on this PC, from the port's own "
+        "files -- no finished installer is sitting inside the app "
+        "waiting to be copied out.\n\n"
         "One small extra for Serious Sam: the port also needs the "
         "controls settings file, Controls0.ctl. That file is part of "
         "your own copy of the game, so the builder takes it from your "
