@@ -6,6 +6,7 @@ cd /d "%~dp0"
 where python >nul 2>&1 || goto :nopy
 python -m pip install --upgrade pyinstaller || goto :err
 python -m PyInstaller --noconfirm --onefile --windowed --name PortsBuilder --icon assets/icon.ico ^
+  --hidden-import pb.games.sam --hidden-import pb.games.jk --hidden-import pb.games.jak ^
   --add-data "data/manifests;data/manifests" --add-data "data/pins.json;data" --add-data "templates;templates" --add-data "assets/payload;assets/payload" --add-data "assets/icon.png;assets" ports_builder.py || goto :err
 copy /y "dist\PortsBuilder.exe" "PortsBuilder.exe" >nul
 echo.
