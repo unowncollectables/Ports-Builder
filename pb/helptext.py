@@ -146,28 +146,28 @@ GAMES_TEXT = {
 WIZARD_TEXT = {
     "steps_heading": {
         "label": "How this works",
-        "explanation": "Pick the game, show the builder where it lives on this PC, let it check your files, then choose where the finished package should go.",
+        "explanation": "Pick the game, point the builder at the folders it lives in on this PC (or let it look for you), let it check your files, then choose where the finished package should go.",
         "tooltip": "Four short steps. You can go back at any time -- nothing is copied until you press Build.",
     },
     "game_folder": {
         "label": "Game folder",
-        "explanation": "The folder your game is installed in.",
-        "tooltip": "The folder your game is installed in. Use Browse to find it -- the explanations under each game below say which file to look for inside it.",
+        "explanation": "Point the builder at the folder each game is installed in -- use the Browse buttons to pick them yourself. Not sure where a game lives? Press Find it for me under the folders and the builder will look in the usual places for you.",
+        "tooltip": "You pick the folders yourself, with the Browse buttons. The label over each box says which file to look for inside that game's folder. If you would rather not hunt for them, press Find it for me under the folders and the builder will look in the usual places (like Steam's folders) and fill the boxes in for you to check.",
     },
     "game_folder_sam": {
         "label": "Serious Sam folder",
         "explanation": "The folder your game is installed in — the one that contains 1_00c.gro",
-        "tooltip": "The folder your game is installed in — the one that contains 1_00c.gro. That file is The First Encounter's main game archive. If your copy has both encounters in one install, this same folder usually holds The Second Encounter's files too.",
+        "tooltip": "Use Browse to pick the folder your game is installed in — the one that contains 1_00c.gro. That file is The First Encounter's main game archive. If your copy has both encounters in one install, this same folder usually holds The Second Encounter's files too.",
     },
     "game_folder_sam_tfe": {
         "label": "The First Encounter folder",
         "explanation": "The folder your game is installed in — the one that contains 1_00c.gro",
-        "tooltip": "The folder your game is installed in — the one that contains 1_00c.gro. The .gro files are the game's archives: everything the game needs is packed inside them.",
+        "tooltip": "Use Browse to pick the folder your game is installed in — the one that contains 1_00c.gro. The .gro files are the game's archives: everything the game needs is packed inside them.",
     },
     "game_folder_sam_tse": {
         "label": "The Second Encounter folder",
         "explanation": "The folder your game is installed in -- the one that contains SE1_00.gro",
-        "tooltip": "The folder your game is installed in -- the one that contains SE1_00.gro. Leave this empty if you only own, or only want, The First Encounter.",
+        "tooltip": "Use Browse to pick the folder your game is installed in -- the one that contains SE1_00.gro. Leave this empty if you only own, or only want, The First Encounter.",
     },
     "sam_controls_file": {
         "label": "Your controls file (Controls0.ctl)",
@@ -177,7 +177,7 @@ WIZARD_TEXT = {
     "game_folder_jk": {
         "label": "Jedi Academy folder",
         "explanation": "The base folder inside your Jedi Academy install -- the one that contains assets0.pk3",
-        "tooltip": "Point this at the folder called base inside your Jedi Academy install -- the one that contains assets0.pk3, assets1.pk3, assets2.pk3 and assets3.pk3. The .pk3 files are the game's archives. If you pick the folder above base, the builder will tell you and ask you to pick base itself.",
+        "tooltip": "Use Browse to pick the folder called base inside your Jedi Academy install -- the one that contains assets0.pk3, assets1.pk3, assets2.pk3 and assets3.pk3. The .pk3 files are the game's archives. If you pick the folder above base, the builder will tell you and ask you to pick base itself.",
     },
     "game_folder_jak": {
         "label": "Jak and Daxter folder",
@@ -279,23 +279,43 @@ WIZARD_TEXT = {
 # ------------------------------------------------------------------
 
 AUTODETECT_TEXT = {
+    "find_button": "Find it for me",
+    "find_button_tip": (
+        "Press this only if you are not sure where the game is "
+        "installed. The builder looks in the usual places (like "
+        "Steam's install folders) and fills the folder boxes in for "
+        "you. Nothing is looked for until you press it -- if you "
+        "know where your game lives, just pick the folders yourself "
+        "with the Browse buttons above."
+    ),
     "found_heading": "We found a likely install",
     "found_one": (
-        "We found a likely install of {game} here: {path}. Steam "
-        "puts games in a set place, and this folder has the right "
-        "files in it. If that is your copy, press Use this folder "
-        "-- or press Browse to pick a different one."
+        "We found a likely install of {game} here: {path}. Check "
+        "the folder is right -- or use Browse above to pick a "
+        "different one."
     ),
-    "found_checking": "This is only a suggestion based on where Steam usually installs games -- the builder still checks every file before anything is copied.",
+    "found_checking": (
+        "We found a likely install — check the folders are right, "
+        "and change any that are not. This is only a suggestion "
+        "based on where games usually live -- the builder still "
+        "checks every file before anything is copied."
+    ),
+    "already_picked": (
+        "You have already picked the folders above, so there is "
+        "nothing left to look for. Find it for me only fills in "
+        "boxes that are still empty."
+    ),
     "use_this_folder": "Use this folder",
     "not_this_one": "Not this one -- I will pick myself",
     "looking": "Looking in the usual places (Steam's default install folders) for your games...",
     "nothing_found": (
-        "We could not find an install automatically -- that is "
-        "fine, and it does not mean the game is missing. It may be "
+        "We could not find one — sorry, the builder looked in the "
+        "usual places and did not find this game there. That is "
+        "fine, and it does not mean the game is missing: it may be "
         "installed on another drive, in a second Steam library, or "
-        "from a disc or GOG. Press Browse and point the builder at "
-        "the folder yourself; Help explains where games usually live."
+        "from a disc or GOG. Use the Browse buttons above and point "
+        "the builder at the folder yourself; Help explains where "
+        "games usually live."
     ),
     "found_wrong_files": (
         "There is a folder where {game} would usually be ({path}), "
@@ -356,10 +376,13 @@ HELP_SECTIONS = [
         "Second Encounter, SE1_00.gro). For Jedi Academy, the folder "
         "called base, containing assets0.pk3, assets1.pk3, "
         "assets2.pk3 and assets3.pk3 -- base sits inside the game's "
-        "main folder (often called GameData). The builder's "
-        "suggestion on the game screen may find it for you, and "
-        "Check my files will always tell you if you picked the "
-        "wrong folder.",
+        "main folder (often called GameData). On the game's files "
+        "step you pick the folder yourself with Browse. If you are "
+        "not sure where it lives, press Find it for me on that step "
+        "and the builder will look in the usual places and fill the "
+        "folder in for you to check -- it only looks when you press "
+        "it. And Check my files will always tell you if you picked "
+        "the wrong folder.",
     ),
     (
         "What does the builder put on my SD card?",

@@ -192,6 +192,33 @@ def _load_specs():
                     by_key[spec["key"]] = spec
         except Exception:
             by_key = {}
+    # Second chance, per key: if the bulk load failed (or skipped a
+    # game), fetch that game's spec on its own. One broken game
+    # module must not silently empty EVERY game's file steps -- the
+    # empty fallback below has no parts, and a wizard built on it is
+    # a dead end with no folder pickers (the v0.1.0 exe shipped
+    # exactly that, because the game modules never made it into the
+    # frozen bundle).
+    get_spec = None
+    try:
+        from .games import get_spec as _gs  # type: ignore
+        get_spec = _gs
+    except Exception:
+        try:
+            from pb.games import get_spec as _gs  # type: ignore
+            get_spec = _gs
+        except Exception:
+            get_spec = None
+    if get_spec is not None:
+        for key in GAME_ORDER:
+            if key in by_key:
+                continue
+            try:
+                spec = get_spec(key)
+            except Exception:
+                spec = None
+            if isinstance(spec, dict) and spec.get("key"):
+                by_key[spec["key"]] = spec
     for key in GAME_ORDER:
         spec = by_key.get(key) or _fallback_spec(key)
         # Fill any optional contract key the lane left out.

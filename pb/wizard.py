@@ -116,6 +116,18 @@ FALLBACK_TEXT = {
     "user_file_no_part": "Could not be checked, because the folder it "
                          "comes from did not check out. Fix that folder "
                          "first, then check again.",
+    "files_missing": "Before the check can run, pick the folder for: "
+                     "{parts}. Use the Browse... button next to each "
+                     "one and point it at the folder that game is "
+                     "installed in. If the game is not installed on "
+                     "this PC, press Back to pick a different game.",
+    "back_home_tip": "Back to the game picker, to choose a different game.",
+    "no_parts_heading": "This copy of Ports Builder is missing something",
+    "no_parts_body": "The file steps for {game} are not in this copy "
+                     "of Ports Builder, so there is nothing to pick "
+                     "here. Nothing was copied or changed, and your "
+                     "game files are untouched. Please download Ports "
+                     "Builder again and run the new copy.",
 }
 
 _STEP_IDS = ("files", "check", "build", "done")
@@ -164,6 +176,7 @@ class GameWizard(ttk.Frame):
         self._user_files = []          # user-supplied file check results
         self._output_location = ""
         self._output_open_target = ""
+        self._broken = False
 
         if self.spec.get("placeholder"):
             self._build_placeholder()
@@ -189,6 +202,16 @@ class GameWizard(ttk.Frame):
             except Exception as exc:  # surfaced on the Check step
                 state["manifest_error"] = str(exc)
             self._parts.append(state)
+
+        if not self._parts:
+            # A non-placeholder game with no file steps means this
+            # copy of the app is broken (in v0.1.0 the frozen .exe
+            # shipped without the game modules, so EVERY game landed
+            # here and the step rendered empty). Say so plainly, with
+            # a way home -- never render a silent, empty step.
+            self._broken = True
+            self._build_broken()
+            return
 
         self._build_chrome()
         self._build_step_files()
@@ -218,6 +241,28 @@ class GameWizard(ttk.Frame):
                            foreground=C["fg"], font=fonts["body"],
                            wraplength=640, justify="left", anchor="w")
             lbl.pack(fill="x", pady=(_PAD, 0))
+        btn = ttk.Button(frame, text=_wt("done_build_another")["label"],
+                         command=self.on_finish)
+        btn.pack(anchor="w", pady=(_PAD_XL, 0))
+        add_tooltip(btn, _wt("done_build_another").get("tooltip"))
+
+    def _build_broken(self):
+        """Explained stand-in for a spec that arrived with no file
+        steps: plain English about what is wrong, and a way home.
+        This panel is a safety net -- with the game modules bundled
+        correctly it is never reached."""
+        fonts = _theme.get_fonts()
+        frame = ttk.Frame(self, padding=_PAD_XL)
+        frame.pack(fill="both", expand=True)
+        ttk.Label(frame, text=FALLBACK_TEXT["no_parts_heading"],
+                  style="Title.TLabel").pack(anchor="w")
+        lbl = tk.Label(frame,
+                       text=FALLBACK_TEXT["no_parts_body"].format(
+                           game=self.game_name),
+                       background=C["bg"], foreground=C["fg"],
+                       font=fonts["body"], wraplength=640,
+                       justify="left", anchor="w")
+        lbl.pack(fill="x", pady=(_PAD, 0))
         btn = ttk.Button(frame, text=_wt("done_build_another")["label"],
                          command=self.on_finish)
         btn.pack(anchor="w", pady=(_PAD_XL, 0))
@@ -265,7 +310,8 @@ class GameWizard(ttk.Frame):
         add_tooltip(self._next_btn, _wt("next").get("tooltip"))
         self._back_btn = ttk.Button(
             nav, text=_wt("back")["label"], command=self._go_back)
-        add_tooltip(self._back_btn, _wt("back").get("tooltip"))
+        self._back_tip = add_tooltip(self._back_btn,
+                                     _wt("back").get("tooltip"))
         # Bottom-right cluster: Back, then Next / Build.
         self._build_btn.pack(side="right")
         self._next_btn.pack(side="right", padx=(0, _PAD))
@@ -305,9 +351,12 @@ class GameWizard(ttk.Frame):
             ttk.Label(frame, text=intro["explanation"], style="Muted.TLabel",
                       wraplength=680, justify="left").pack(
                           anchor="w", pady=(0, _PAD))
-        self._autodetect_lbl = ttk.Label(frame, text="", style="Small.TLabel",
-                                         wraplength=680, justify="left")
-        self._autodetect_lbl.pack(anchor="w", pady=(0, _PAD))
+        # Pick-first: the folder pickers are the step's primary
+        # content and render the moment it opens. Nothing is looked
+        # for automatically -- detection lives behind the "Find it
+        # for me" button under the pickers (see _find_it_for_me),
+        # and only folders the user picked on an earlier run are
+        # prefilled (see _prefill_remembered).
         for state in self._parts:
             part_spec = state["spec"]
             label = str(part_spec.get("picker_label") or state["manifest_id"])
@@ -329,6 +378,18 @@ class GameWizard(ttk.Frame):
                 add_tooltip(chk, FALLBACK_TEXT["skip_part_tip"])
                 state["skip_var"] = var
                 state["skip_check"] = chk
+        # The on-demand assist, under the pickers: detection runs
+        # only when this button is pressed, never on step entry.
+        self._find_btn = ttk.Button(
+            frame, text=AUTODETECT_TEXT["find_button"],
+            command=self._find_it_for_me)
+        add_tooltip(self._find_btn, AUTODETECT_TEXT["find_button_tip"])
+        self._find_btn.pack(anchor="w", pady=(_PAD, 0))
+        # The find-it note (found / could-not-find) lives under the
+        # button. It stays empty until the user presses the button.
+        self._autodetect_lbl = ttk.Label(frame, text="", style="Small.TLabel",
+                                         wraplength=680, justify="left")
+        self._autodetect_lbl.pack(anchor="w", pady=(0, _PAD))
 
     def _toggle_skip(self, state):
         skipped = bool(state["skip_var"].get())
@@ -356,25 +417,59 @@ class GameWizard(ttk.Frame):
         return self.settings["paths"].get(
             "%s:%s" % (self.key, state["manifest_id"])) or ""
 
-    def _autodetect(self):
-        """Prefill pickers from remembered paths + spec autodetect folders."""
-        found_any = False
-        any_filled = False
+    def _prefill_remembered(self):
+        """Prefill pickers from the user's OWN earlier picks only.
+
+        This runs on step entry. A remembered folder is not a
+        detection -- it is what the user picked last time -- so it
+        may be restored silently. Spec autodetect candidates are
+        NEVER consulted here; looking for an install happens only
+        when the user presses Find it for me (_find_it_for_me).
+        The find-it note is left empty: nothing has been looked
+        for yet, so there is nothing to report.
+        """
         for state in self._parts:
             if self._part_skipped(state):
                 continue
             picker = state["picker"]
-            if picker is None:
+            if picker is None or picker.get():
                 continue
-            if picker.get():
-                any_filled = True
-                continue
-            manifest = state["manifest"]
             remembered = self._remembered_path(state)
-            candidates = []
+            if not remembered:
+                continue
+            found = None
+            if state["manifest"] is not None:
+                try:
+                    found = find_root(state["manifest"],
+                                      _expand(remembered))
+                except Exception:
+                    found = None
+            picker.set(found or remembered)
+
+    def _find_it_for_me(self):
+        """The on-demand assist behind the Find it for me button.
+
+        Looks through the spec's autodetect candidates (the usual
+        install places) and fills any EMPTY picker it can. Pickers
+        the user already filled are their own picks and are never
+        overwritten. Success shows the found-it note; finding
+        nothing shows the friendly could-not-find note, which
+        points back at the Browse buttons above.
+        """
+        found_any = False
+        any_empty = False
+        for state in self._parts:
+            if self._part_skipped(state):
+                continue
+            picker = state["picker"]
+            if picker is None or picker.get():
+                continue
+            any_empty = True
+            manifest = state["manifest"]
+            candidates = list(self.spec.get("autodetect") or [])
+            remembered = self._remembered_path(state)
             if remembered:
                 candidates.append(remembered)
-            candidates.extend(self.spec.get("autodetect") or [])
             found = None
             if manifest is not None:
                 for candidate in candidates:
@@ -390,15 +485,20 @@ class GameWizard(ttk.Frame):
                     AUTODETECT_TEXT["found_one"].format(
                         game=self.game_name, path=found), kind="info")
                 found_any = True
-            elif remembered:
-                picker.set(remembered)
         if found_any:
             self._autodetect_lbl.configure(
                 text=AUTODETECT_TEXT["found_checking"])
-        elif any_filled:
-            self._autodetect_lbl.configure(text="")
+        elif any_empty:
+            self._autodetect_lbl.configure(
+                text=AUTODETECT_TEXT["nothing_found"])
         else:
-            self._autodetect_lbl.configure(text=AUTODETECT_TEXT["nothing_found"])
+            self._autodetect_lbl.configure(
+                text=AUTODETECT_TEXT["already_picked"])
+
+    # Backwards-compatible name: detection used to run on entry
+    # under this name; it is now the button's handler and nothing
+    # calls it automatically.
+    _autodetect = _find_it_for_me
 
     def _save_paths(self):
         for state in self._parts:
@@ -969,6 +1069,7 @@ class GameWizard(ttk.Frame):
         self._refresh_nav()
         state = ["disabled"] if busy else ["!disabled"]
         for widget in (getattr(self, "_recheck_btn", None),
+                       getattr(self, "_find_btn", None),
                        getattr(self, "_verify_check", None)):
             if widget is not None:
                 try:
@@ -986,8 +1087,11 @@ class GameWizard(ttk.Frame):
             return
         busy = ["disabled"] if self._busy else ["!disabled"]
         try:
-            self._back_btn.state(
-                ["disabled"] if (self._busy or self._step == 0) else ["!disabled"])
+            # Back is enabled on EVERY step, including the first:
+            # there it returns to the game picker (see _go_back).
+            # Before v0.1.1 it was disabled on step 1, which trapped
+            # anyone who had opened the wrong game -- or a broken one.
+            self._back_btn.state(busy)
             if self._step == 1:      # Check: Next only when the check passed
                 self._next_btn.state(
                     ["!disabled"] if (not self._busy and self._check_passed)
@@ -1009,15 +1113,23 @@ class GameWizard(ttk.Frame):
             pass
 
     def show_step(self, index):
-        if self.spec.get("placeholder"):
+        if self.spec.get("placeholder") or getattr(self, "_broken", False):
             return
         self._step = max(0, min(3, int(index)))
         for step_id, frame in self._step_frames.items():
             frame.pack_forget()
         self._step_frames[_STEP_IDS[self._step]].pack(fill="both", expand=True)
         self._sidebar.set_current(_STEP_IDS[self._step])
+        if getattr(self, "_back_tip", None) is not None:
+            # On the first step Back goes home, not "one step back";
+            # the hover note follows the behaviour.
+            self._back_tip.text = (
+                FALLBACK_TEXT["back_home_tip"] if self._step == 0
+                else (_wt("back").get("tooltip") or ""))
         if self._step == 0:
-            self._autodetect()
+            # Entry restores the user's own earlier picks only --
+            # no detection runs here (that is the button's job).
+            self._prefill_remembered()
         elif self._step == 1:
             # The Check step always runs on entry: the files on disk
             # are the truth, and a stale pass would be a lie.
@@ -1025,7 +1137,12 @@ class GameWizard(ttk.Frame):
         self._refresh_nav()
 
     def _go_back(self):
-        if self._busy or self._step == 0:
+        if self._busy:
+            return
+        if self._step == 0:
+            # First step: Back is the way out -- return to the game
+            # picker so the user can choose a different game.
+            self.on_finish()
             return
         self.show_step(self._step - 1)
 
@@ -1033,6 +1150,23 @@ class GameWizard(ttk.Frame):
         if self._busy:
             return
         if self._step == 0:
+            # A required folder left empty must explain itself here,
+            # in plain words, instead of advancing to a Check step
+            # that can only fail against a folder nobody picked.
+            missing = []
+            for state in self._parts:
+                if not state["required"] or self._part_skipped(state):
+                    continue
+                picker = state["picker"]
+                if picker is None or not picker.get():
+                    missing.append(str(state["spec"].get("picker_label")
+                                       or state["manifest_id"]))
+            if missing:
+                messagebox.showerror(
+                    self.game_name,
+                    FALLBACK_TEXT["files_missing"].format(
+                        parts=", ".join(missing)))
+                return
             self._save_paths()
             self.show_step(1)
         elif self._step == 1 and self._check_passed:
