@@ -14,6 +14,30 @@ __all__ = ["GAME_KEYS", "get_spec", "all_specs", "run_self_check"]
 
 GAME_KEYS = ["sam", "jk", "jak"]
 
+# Static references to the per-game modules -- load-bearing, do not
+# remove. get_spec() finds the modules through importlib with a
+# computed name, which PyInstaller's static analysis cannot see, so a
+# frozen .exe built without these plain imports ships with NO game
+# modules at all: all_specs() raises, the app shell silently falls
+# back to empty specs, and every wizard opens on a first step with no
+# folder pickers (the v0.1.0 first-step dead end). These imports make
+# the bundler include the modules; get_spec()'s lazy import then just
+# returns the already-loaded module. Each import is guarded so one
+# broken game module degrades alone instead of taking the package
+# down with it.
+try:
+    from . import sam as _sam_module  # noqa: F401
+except Exception:  # pragma: no cover - a broken game module
+    _sam_module = None
+try:
+    from . import jk as _jk_module  # noqa: F401
+except Exception:  # pragma: no cover - a broken game module
+    _jk_module = None
+try:
+    from . import jak as _jak_module  # noqa: F401
+except Exception:  # pragma: no cover - a broken game module
+    _jak_module = None
+
 
 def get_spec(key):
     """Return the SPEC dict for ``key`` (one of GAME_KEYS).
