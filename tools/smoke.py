@@ -7,6 +7,15 @@ Drives the REAL app under Xvfb and saves real-pixel screenshots:
     docs/screens/help.png             app Help view
     docs/screens/wizard-files.png     Sam wizard, step 1 (Your files)
     docs/screens/wizard-check.png     Sam wizard, step 2 (Check) results
+    docs/screens/wizard-files-nodetect.png
+                                      Sam wizard step 1, pick-first:
+                                      pickers empty, NO detection run
+                                      on entry, no found / not-found
+                                      note -- the first-run screen a
+                                      user with a non-standard install
+                                      gets (regression phase for the
+                                      v0.1.0 dead end, reworked for
+                                      the pick-first design)
     docs/screens/jak-placeholder.png  Jak wizard placeholder view
 
 How it works
@@ -53,6 +62,8 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(PROJECT_ROOT, "docs", "screens")
 SAM_TFE = os.path.expanduser("~/workspace/user-data/sam-tfe")
 SAM_TSE = os.path.expanduser("~/workspace/user-data/sam-tse")
+JK_DIR = os.path.expanduser("~/workspace/user-data/jka")
+JK_BASE = os.path.join(JK_DIR, "base")
 
 SCREEN_W, SCREEN_H = 1280, 900
 CHECK_TIMEOUT_S = 300.0     # the check hashes ~700 MB; ~3 min allowed
@@ -277,6 +288,19 @@ def phase_app(display):
                    for t in ("Serious Sam", "Jedi Knight", "Jak")),
                "; ".join(sorted(set(home_texts)))[:300])
 
+        # The app shell must hand the wizard REAL specs. In the
+        # shipped v0.1.0 exe the game modules were missing from the
+        # frozen bundle, every spec silently degraded to an empty
+        # fallback, and the wizard opened with no folder pickers at
+        # all. Pin the contract here so it can never degrade quietly
+        # again: non-placeholder games carry at least one file step.
+        spec_parts = {s["key"]: len(s.get("parts") or [])
+                      for s in app._specs}
+        record("app specs carry their file steps",
+               spec_parts.get("sam", 0) >= 1
+               and spec_parts.get("jk", 0) >= 1,
+               repr(spec_parts))
+
         app.show_help()
         pump(root, 0.5)
         take_shot(display, root, "help.png")
@@ -352,6 +376,267 @@ def phase_wizard_sam(display):
         root.destroy()
 
 
+def phase_wizard_nodetect(display):
+    """Pick-first regression phase (the v0.1.0 dead end, reworked).
+
+    Drives the wizards THROUGH THE REAL APP (app.open_wizard) with a
+    fresh isolated HOME -- no remembered folders -- and autodetect
+    candidates that point at Windows paths, i.e. there is nothing
+    for detection to find. That is the exact first screen a user
+    whose games live somewhere non-standard gets.
+
+    The pick-first contract asserted here (Sam, then Jedi Academy):
+    step 1 opens with the pickers as its primary content and NO
+    detection runs on entry -- pb.wizard.find_root is wrapped with
+    a counter to prove it, the pickers render EMPTY and enabled,
+    and neither the found note nor the nothing-found note is shown.
+    Detection is the "Find it for me" button's job: pressing it
+    with nothing to find runs the search (counter moves) and shows
+    the friendly could-not-find note. Also asserted, as before:
+    Back is enabled on step 1 and returns home, Next with a
+    required folder still empty explains itself in a dialog and
+    stays put, and Browse (dialog stubbed to the real Sam data)
+    fills the picker.
+    """
+    import tkinter as tk
+    import pb.wizard as wizard_mod
+    import pb.widgets as widgets_mod
+    from pb.app import PortsBuilderApp
+    from pb.helptext import AUTODETECT_TEXT
+
+    # Count every folder search the wizard makes. Entry must make
+    # NONE; the Find it for me button must make some.
+    find_calls = []
+    real_find_root = wizard_mod.find_root
+
+    def counting_find_root(manifest, picked):
+        find_calls.append(picked)
+        return real_find_root(manifest, picked)
+
+    wizard_mod.find_root = counting_find_root
+    root = tk.Tk()
+    root.geometry("%dx%d+10+10" % (980, 640))
+    try:
+        app = PortsBuilderApp(root)
+        wait_until(root, lambda: root.winfo_ismapped(),
+                   STEP_TIMEOUT_S, "app window to map")
+        pump(root, 0.3)
+
+        # ---- Sam: pick-first entry, then Find it for me fails -----
+        app.open_wizard("sam")
+        pump(root, 0.5)
+        wiz = app._wizard
+        record("nodetect sam: wizard opened through the app",
+               wiz is not None)
+        record("nodetect sam: spec carries 2 parts",
+               len(wiz._parts) == 2,
+               "parts=%d" % len(wiz._parts))
+        pickers = [st["picker"] for st in wiz._parts]
+        record("nodetect sam: every part has a picker",
+               all(p is not None for p in pickers))
+        record("nodetect sam: NO detection ran on entry",
+               find_calls == [],
+               "find_root calls=%r" % (find_calls,))
+        record("nodetect sam: pickers render empty",
+               all(p.get() == "" for p in pickers),
+               "values=%r" % ([p.get() for p in pickers],))
+        record("nodetect sam: entries and Browse buttons enabled",
+               all("disabled" not in p.entry.state()
+                   and "disabled" not in p.browse_btn.state()
+                   for p in pickers))
+        record("nodetect sam: no found / nothing-found note on entry",
+               wiz._autodetect_lbl.cget("text") == "",
+               repr(wiz._autodetect_lbl.cget("text"))[:80])
+        record("nodetect sam: Find it for me button present and enabled",
+               wiz._find_btn.cget("text") == AUTODETECT_TEXT["find_button"]
+               and "disabled" not in wiz._find_btn.state(),
+               "text=%r state=%r" % (wiz._find_btn.cget("text"),
+                                     wiz._find_btn.state()))
+        record("nodetect sam: Back enabled on step 1",
+               "disabled" not in wiz._back_btn.state(),
+               repr(wiz._back_btn.state()))
+        take_shot(display, root, "wizard-files-nodetect.png")
+
+        # Pressing Find it for me runs the search; with only
+        # Windows-path candidates there is nothing to find, so the
+        # friendly could-not-find note appears and the pickers stay
+        # empty for the user to fill with Browse.
+        wiz._find_btn.invoke()
+        pump(root, 0.3)
+        record("nodetect sam: Find it for me ran the search",
+               len(find_calls) > 0,
+               "find_root calls=%d" % len(find_calls))
+        record("nodetect sam: could-not-find note is shown",
+               wiz._autodetect_lbl.cget("text")
+               == AUTODETECT_TEXT["nothing_found"],
+               repr(wiz._autodetect_lbl.cget("text"))[:80])
+        record("nodetect sam: pickers still empty after failed find",
+               all(p.get() == "" for p in pickers),
+               "values=%r" % ([p.get() for p in pickers],))
+
+        # Next with the required folder still empty: a dialog must
+        # explain what is missing, and the wizard must stay on step 1.
+        dialogs = []
+        orig_showerror = wizard_mod.messagebox.showerror
+        wizard_mod.messagebox.showerror = (
+            lambda *a, **k: dialogs.append(a) or "ok")
+        try:
+            wiz._next_btn.invoke()
+        finally:
+            wizard_mod.messagebox.showerror = orig_showerror
+        pump(root, 0.3)
+        record("nodetect sam: Next with no folder explains itself",
+               wiz._step == 0 and len(dialogs) == 1,
+               "step=%r dialogs=%r" % (wiz._step, dialogs))
+
+        # Browse (stubbed to the real TFE folder) fills the picker.
+        orig_ask = widgets_mod.filedialog.askdirectory
+        widgets_mod.filedialog.askdirectory = lambda **_k: SAM_TFE
+        try:
+            pickers[0].browse_btn.invoke()
+        finally:
+            widgets_mod.filedialog.askdirectory = orig_ask
+        pump(root, 0.2)
+        record("nodetect sam: Browse fills the picker",
+               pickers[0].get() == SAM_TFE,
+               "value=%r" % (pickers[0].get(),))
+
+        # Back on step 1 returns to the game picker.
+        wiz._back_btn.invoke()
+        pump(root, 0.3)
+        record("nodetect sam: Back returns to the game picker",
+               app._home_frame is not None)
+
+        # ---- Jedi Academy: same pick-first entry ------------------
+        calls_before = len(find_calls)
+        app.open_wizard("jk")
+        pump(root, 0.5)
+        jwiz = app._wizard
+        record("nodetect jk: spec carries 1 part",
+               jwiz is not None and len(jwiz._parts) == 1,
+               "parts=%r" % (None if jwiz is None else len(jwiz._parts),))
+        jpicker = jwiz._parts[0]["picker"]
+        record("nodetect jk: NO detection ran on entry",
+               len(find_calls) == calls_before,
+               "find_root calls=%d (was %d)" % (len(find_calls),
+                                                calls_before))
+        record("nodetect jk: picker renders empty and enabled",
+               jpicker is not None and jpicker.get() == ""
+               and "disabled" not in jpicker.entry.state()
+               and "disabled" not in jpicker.browse_btn.state())
+        record("nodetect jk: no note on entry, Find button present",
+               jwiz._autodetect_lbl.cget("text") == ""
+               and jwiz._find_btn.cget("text")
+               == AUTODETECT_TEXT["find_button"]
+               and "disabled" not in jwiz._find_btn.state())
+        jwiz._find_btn.invoke()
+        pump(root, 0.3)
+        record("nodetect jk: Find it for me shows could-not-find note",
+               len(find_calls) > calls_before
+               and jwiz._autodetect_lbl.cget("text")
+               == AUTODETECT_TEXT["nothing_found"],
+               repr(jwiz._autodetect_lbl.cget("text"))[:80])
+        record("nodetect jk: Back enabled on step 1",
+               "disabled" not in jwiz._back_btn.state())
+        jwiz._back_btn.invoke()
+        pump(root, 0.3)
+        record("nodetect jk: Back returns to the game picker",
+               app._home_frame is not None)
+    finally:
+        wizard_mod.find_root = real_find_root
+        root.destroy()
+
+
+def phase_wizard_detectable(display):
+    """Find it for me, with a detectable install actually present.
+
+    Builds the Sam and JK wizards directly with specs whose
+    autodetect candidates point at the real game data on this box.
+    Entry must still run NO detection (pickers empty, no note);
+    pressing Find it for me then fills the pickers with the found
+    roots and shows the found-it note.
+    """
+    import tkinter as tk
+    import pb.wizard as wizard_mod
+    from pb import settings as settings_mod
+    from pb.games import get_spec
+    from pb.helptext import AUTODETECT_TEXT
+    from pb.wizard import GameWizard
+
+    for label, path in (("sam-tfe", SAM_TFE), ("sam-tse", SAM_TSE),
+                        ("jka base", JK_BASE)):
+        if not os.path.isdir(path):
+            raise RuntimeError("real game data missing: %s (%s)"
+                               % (label, path))
+
+    find_calls = []
+    real_find_root = wizard_mod.find_root
+
+    def counting_find_root(manifest, picked):
+        find_calls.append(picked)
+        return real_find_root(manifest, picked)
+
+    wizard_mod.find_root = counting_find_root
+    root = tk.Tk()
+    root.title("Ports Builder -- smoke harness (detectable installs)")
+    root.geometry("%dx%d+10+10" % (980, 640))
+    try:
+        # ---- Sam: both encounters detectable ----------------------
+        sam_spec = dict(get_spec("sam"))
+        sam_spec["autodetect"] = [SAM_TFE, SAM_TSE]
+        wizard = GameWizard(root, sam_spec,
+                            settings_mod.default_settings(),
+                            on_finish=lambda: None)
+        wizard.pack(fill="both", expand=True)
+        wait_until(root, lambda: root.winfo_ismapped(),
+                   STEP_TIMEOUT_S, "detectable sam window to map")
+        pump(root, 0.5)
+        pickers = [st["picker"] for st in wizard._parts]
+        record("detectable sam: NO detection ran on entry",
+               find_calls == [] and all(p.get() == "" for p in pickers)
+               and wizard._autodetect_lbl.cget("text") == "",
+               "calls=%r values=%r" % (find_calls,
+                                       [p.get() for p in pickers]))
+        wizard._find_btn.invoke()
+        pump(root, 0.3)
+        record("detectable sam: Find it for me fills the pickers",
+               [p.get() for p in pickers] == [SAM_TFE, SAM_TSE],
+               "values=%r" % ([p.get() for p in pickers],))
+        record("detectable sam: found-it note is shown",
+               wizard._autodetect_lbl.cget("text")
+               == AUTODETECT_TEXT["found_checking"],
+               repr(wizard._autodetect_lbl.cget("text"))[:80])
+        wizard.destroy()
+
+        # ---- Jedi Academy: the install's parent is a candidate ----
+        del find_calls[:]
+        jk_spec = dict(get_spec("jk"))
+        jk_spec["autodetect"] = [JK_DIR]
+        jwizard = GameWizard(root, jk_spec,
+                             settings_mod.default_settings(),
+                             on_finish=lambda: None)
+        jwizard.pack(fill="both", expand=True)
+        pump(root, 0.5)
+        jpicker = jwizard._parts[0]["picker"]
+        record("detectable jk: NO detection ran on entry",
+               find_calls == [] and jpicker.get() == ""
+               and jwizard._autodetect_lbl.cget("text") == "",
+               "calls=%r value=%r" % (find_calls, jpicker.get()))
+        jwizard._find_btn.invoke()
+        pump(root, 0.3)
+        record("detectable jk: Find it for me fills the picker",
+               jpicker.get() == JK_BASE,
+               "value=%r" % (jpicker.get(),))
+        record("detectable jk: found-it note is shown",
+               jwizard._autodetect_lbl.cget("text")
+               == AUTODETECT_TEXT["found_checking"],
+               repr(jwizard._autodetect_lbl.cget("text"))[:80])
+        jwizard.destroy()
+    finally:
+        wizard_mod.find_root = real_find_root
+        root.destroy()
+
+
 def phase_wizard_jak(display):
     """Jak wizard: the placeholder view."""
     import tkinter as tk
@@ -400,7 +685,9 @@ def main():
 
     failed = False
     try:
-        for phase in (phase_app, phase_wizard_sam, phase_wizard_jak):
+        for phase in (phase_app, phase_wizard_nodetect,
+                      phase_wizard_detectable, phase_wizard_sam,
+                      phase_wizard_jak):
             try:
                 phase(display)
             except Exception as exc:
