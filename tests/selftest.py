@@ -34,7 +34,9 @@ from pb.games import all_specs, get_spec  # noqa: E402
 from pb.helptext import ERROR_TEXT, GAMES_TEXT, HELP_SECTIONS, WIZARD_TEXT  # noqa: E402
 from pb.manifests import list_manifests, load_manifest  # noqa: E402
 from pb.output import OutputError, assemble, copy_to_sd, make_zip, plan_copies, verify_tree  # noqa: E402
-from pb.pins import load_pins, pin_for, pinned_cia_path, verify_pinned_cia  # noqa: E402
+from pb.cia import (assemble_cia, load_payload, parse_cia,  # noqa: E402
+                    verify_payload_parts)
+from pb.pins import load_pins, payload_path, pin_for, verify_payload  # noqa: E402
 from pb.validate import check_settings_file, find_root, validate_part  # noqa: E402
 
 SHA256_HEX_RE = re.compile(r"^[0-9a-fA-F]{64}$")
@@ -122,7 +124,7 @@ class ManifestTests(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# 2. Pins
+# 2. Pins and payloads
 # ---------------------------------------------------------------------------
 
 class PinTests(unittest.TestCase):
@@ -138,22 +140,111 @@ class PinTests(unittest.TestCase):
         self.assertIsInstance(data.get("pins"), dict)
         self.assertEqual(set(data["pins"]), {"sam", "jk", "jak"})
 
-    def test_sam_and_jk_pinned_cias_verify(self):
-        self.assertTrue(verify_pinned_cia("sam"))
-        self.assertTrue(verify_pinned_cia("jk"))
+    def test_sam_and_jk_payloads_verify(self):
+        self.assertTrue(verify_payload("sam"))
+        self.assertTrue(verify_payload("jk"))
         for game in ("sam", "jk"):
-            path = pinned_cia_path(game)
+            path = payload_path(game)
             self.assertIsNotNone(path)
-            self.assertTrue(os.path.isfile(path), path)
+            self.assertTrue(os.path.isdir(path), path)
+            self.assertTrue(os.path.isfile(os.path.join(path, "manifest.json")))
 
-    def test_jak_has_no_pinned_cia(self):
-        self.assertIsNone(pinned_cia_path("jak"))
-        self.assertFalse(verify_pinned_cia("jak"))
+    def test_jak_has_no_payload(self):
+        self.assertIsNone(payload_path("jak"))
+        self.assertFalse(verify_payload("jak"))
 
     def test_title_ids(self):
         for game, expected in self.EXPECTED_TITLE_IDS.items():
             with self.subTest(game=game):
                 self.assertEqual(pin_for(game).get("title_id"), expected)
+
+    def test_no_finished_cia_in_project(self):
+        # A finished .cia is a build output, never shipped content.
+        offenders = []
+        for base, _dirs, files in os.walk(PROJECT_ROOT):
+            if ".git" in base.split(os.sep):
+                continue
+            for name in files:
+                if name.lower().endswith(".cia"):
+                    offenders.append(os.path.join(base, name))
+        self.assertEqual(offenders, [])
+
+
+class CiaTests(unittest.TestCase):
+    """The pure-Python CIA assembler, checked against the payloads."""
+
+    def _payload(self, game):
+        path = payload_path(game)
+        self.assertIsNotNone(path)
+        manifest, _parts = load_payload(path)
+        return path, manifest
+
+    def test_assembler_reproduces_pinned_builds_without_banner(self):
+        # With the banner excluded, assembly must reproduce the pinned
+        # build's CIA byte-for-byte (the payload split is lossless).
+        for game in ("sam", "jk"):
+            with self.subTest(game=game):
+                path, manifest = self._payload(game)
+                cia = assemble_cia(path, include_banner=False)
+                self.assertEqual(hashlib.sha256(cia).hexdigest(),
+                                 manifest["origin"]["cia_sha256"])
+                self.assertEqual(len(cia), manifest["origin"]["cia_size"])
+
+    def test_assembled_cia_parses_back_with_banner(self):
+        for game in ("sam", "jk"):
+            with self.subTest(game=game):
+                path, manifest = self._payload(game)
+                parsed = parse_cia(assemble_cia(path))
+                title_id = int(manifest["title_id"], 16)
+                self.assertEqual(parsed["tmd_title_id"], title_id)
+                self.assertEqual(parsed["ticket_title_id"], title_id)
+                self.assertEqual(parsed["tmd_version_raw"],
+                                 manifest["title_version_raw"])
+                self.assertTrue(parsed["tmd_hash_ok"])
+                self.assertTrue(parsed["content_info_hash_ok"])
+                self.assertTrue(
+                    all(e["hash_ok"] for e in parsed["exefs_files"]))
+                names = [e["name"] for e in parsed["exefs_files"]]
+                self.assertEqual(names, [".code", "banner", "icon"])
+
+    def test_banners_present_and_sounds_distinct(self):
+        banners = {}
+        for game in ("sam", "jk"):
+            path, _manifest = self._payload(game)
+            banners[game] = parse_cia(assemble_cia(path))["banner"]
+        for game, banner in banners.items():
+            with self.subTest(game=game):
+                cgfx = banner["cgfx"]
+                self.assertEqual(
+                    (cgfx["texture_width"], cgfx["texture_height"]),
+                    (256, 128))
+                self.assertEqual(cgfx["texture_format"], 0)  # RGBA8
+                sound = banner["sound"]
+                self.assertEqual(sound["channels"], 2)
+                self.assertEqual(sound["sample_rate"], 32000)
+                self.assertGreater(sound["seconds"], 0)
+                self.assertLessEqual(sound["seconds"], 3.0)
+        sam_sound = banners["sam"]["sound"]
+        jk_sound = banners["jk"]["sound"]
+        self.assertNotEqual(sam_sound["sha256"], jk_sound["sha256"])
+        self.assertNotEqual(sam_sound["seconds"], jk_sound["seconds"])
+
+    def test_tampered_payload_is_caught(self):
+        path, _manifest = self._payload("jk")
+        with tempfile.TemporaryDirectory() as tmp:
+            import shutil
+            copy_dir = os.path.join(tmp, "jk")
+            shutil.copytree(path, copy_dir)
+            code_path = os.path.join(copy_dir, "code.bin")
+            with open(code_path, "r+b") as fh:
+                fh.seek(100)
+                original = fh.read(1)
+                fh.seek(100)
+                fh.write(bytes([original[0] ^ 0xFF]))
+            manifest, parts = load_payload(copy_dir)
+            problems = verify_payload_parts(manifest, parts)
+            self.assertTrue(any("code.bin" in p for p in problems),
+                            problems)
 
 
 # ---------------------------------------------------------------------------
@@ -450,6 +541,31 @@ class GameSpecTests(unittest.TestCase):
         self.assertEqual(set(by_manifest), {"sam-tfe", "sam-tse"})
         self.assertTrue(by_manifest["sam-tfe"]["required"])
         self.assertFalse(by_manifest["sam-tse"]["required"])
+
+    def test_game_modules_are_statically_imported(self):
+        # Regression pin for the v0.1.0 first-step dead end: the
+        # frozen .exe found the game modules only through a computed
+        # importlib name, which PyInstaller's static analysis cannot
+        # see, so the bundle shipped without them and every wizard
+        # opened with no folder pickers. pb.games now imports the
+        # modules with plain statements; they must be loaded as part
+        # of importing the package, which is what the bundler traces.
+        import pb.games  # noqa: F401
+        for key in ("sam", "jk", "jak"):
+            self.assertIn("pb.games.%s" % key, sys.modules)
+
+    def test_app_specs_carry_their_file_steps(self):
+        # The app shell's spec loader must hand the wizard real specs
+        # for the playable games. Its helptext fallback has NO parts;
+        # a wizard built on it renders an empty first step, so if
+        # this ever degrades again it must fail loudly here instead
+        # of silently in the shipped app.
+        from pb.app import _load_specs
+        by_key = {spec["key"]: spec for spec in _load_specs()}
+        self.assertEqual(len(by_key["sam"]["parts"]), 2)
+        self.assertEqual(len(by_key["jk"]["parts"]), 1)
+        self.assertTrue(by_key["jak"]["placeholder"])
+        self.assertEqual(by_key["jak"]["parts"], [])
 
     def test_sam_controls_file_is_user_supplied_not_bundled(self):
         # Controls0.ctl ships with the retail game, so it must never be
