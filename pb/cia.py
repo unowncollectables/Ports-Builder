@@ -10,7 +10,7 @@ the Build step -- the same pattern as the Pokemon patch-builder.
 Everything here is standard-library only and headless-testable.
 
 Format notes (all verified against the pinned makerom-built CIAs,
-Sam Build 49 and Jedi Academy M5B25, which this module reproduces
+Sam and Jedi Academy, which this module reproduces
 byte-for-byte when no banner is added):
 
 * CIA container: 0x2020-byte header, then certificate chain, ticket,
@@ -609,7 +609,7 @@ def verify_payload_parts(manifest, parts):
     return problems
 
 
-def assemble_cia(payload_dir, include_banner=True, progress=None):
+def assemble_cia(payload_dir, include_banner=None, progress=None):
     """Assemble a CIA from a payload directory. Returns the CIA bytes.
 
     Verifies every payload part against its manifest first, builds,
@@ -622,6 +622,8 @@ def assemble_cia(payload_dir, include_banner=True, progress=None):
             progress(frac, msg)
 
     manifest, parts = load_payload(payload_dir)
+    if include_banner is None:
+        include_banner = manifest.get("include_banner", True)
     problems = verify_payload_parts(manifest, parts)
     if problems:
         raise CiaError("The port files that come with Ports Builder are damaged: "
@@ -629,6 +631,8 @@ def assemble_cia(payload_dir, include_banner=True, progress=None):
     report(0.15, "Building your CIA: putting the game code together...")
     exefs_files = [(".code", parts["code.bin"])]
     if include_banner:
+        if "banner.cbmd" not in parts:
+            raise CiaError("The port payload is missing its HOME Menu banner.")
         exefs_files.append(("banner", parts["banner.cbmd"]))
     exefs_files.append(("icon", parts["icon.bin"]))
     exefs = build_exefs(exefs_files)
@@ -656,7 +660,7 @@ def assemble_cia(payload_dir, include_banner=True, progress=None):
     return cia
 
 
-def assemble_cia_to_file(payload_dir, dest_path, include_banner=True, progress=None):
+def assemble_cia_to_file(payload_dir, dest_path, include_banner=None, progress=None):
     """Assemble a CIA and write it to ``dest_path``. Returns a summary."""
     cia = assemble_cia(payload_dir, include_banner=include_banner, progress=progress)
     with open(dest_path, "wb") as fh:

@@ -291,6 +291,15 @@ def _walk_copies(pkg_dir):
     return copies
 
 
+# Never overwrite either encounter's existing runtime settings on an SD
+# card. New installs still get both starter files.
+_SAM_SD_SETTINGS = {
+    f"{game}/data/{item}"
+    for game in ("sam3ds", "sam3ds-tse")
+    for item in ("controls/controls0.ctl", "scripts/persistentsymbols.ini")
+}
+
+
 def copy_to_sd(pkg_dir, sd_root, progress=None, verify=True):
     """Copy a previously assembled package tree onto an SD card root.
 
@@ -298,7 +307,8 @@ def copy_to_sd(pkg_dir, sd_root, progress=None, verify=True):
     exist, is not a directory, or looks like a system root. When
     ``verify`` is true the copied tree is re-hashed against the
     package afterwards and any mismatch raises OutputError.
-    Returns the same summary dict as :func:`assemble`.
+    Existing Serious Sam settings are left in place and excluded from
+    package verification. Returns the same summary dict as :func:`assemble`.
     """
     progress = _resolve_progress(progress)
     if not sd_root or not str(sd_root).strip():
@@ -317,6 +327,16 @@ def copy_to_sd(pkg_dir, sd_root, progress=None, verify=True):
     copies = _walk_copies(pkg_dir)
     if not copies:
         raise OutputError(f"The finished package folder {pkg_dir} is empty, so there is nothing to copy.")
+    selected = []
+    for src, rel in copies:
+        dest = _safe_dest_path(sd_root, rel)
+        if rel.casefold() in _SAM_SD_SETTINGS and os.path.isfile(dest):
+            continue
+        selected.append((src, rel))
+    copies = selected
+    if not copies:
+        progress(1.0, "Existing settings were preserved; nothing to copy.")
+        return {"files": 0, "bytes": 0, "out_dir": str(sd_root)}
     progress(0.0, "Copying the package to the SD card...")
     result = assemble(copies, sd_root, progress)
     if verify:

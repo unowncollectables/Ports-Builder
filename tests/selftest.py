@@ -17,6 +17,7 @@ import hashlib
 import importlib
 import json
 import os
+from pathlib import Path
 import re
 import string
 import subprocess
@@ -190,7 +191,16 @@ class CiaTests(unittest.TestCase):
                                  manifest["origin"]["cia_sha256"])
                 self.assertEqual(len(cia), manifest["origin"]["cia_size"])
 
-    def test_assembled_cia_parses_back_with_banner(self):
+    def test_sam_default_cia_byte_identical_to_tested_install(self):
+        path, manifest = self._payload("sam")
+        self.assertEqual(pin_for("sam")["engine_version"], "1.52.0")
+        self.assertEqual(manifest["title_version_raw"], 1856)
+        cia = assemble_cia(path)
+        self.assertEqual(hashlib.sha256(cia).hexdigest(),
+                         "262d86a7f5750ea92b0f0e86b39a9a7881bdd8050852410150861ed9c25f1380")
+        self.assertEqual(parse_cia(cia)["tmd_title_id"], 0x00040000053A1300)
+
+    def test_assembled_cia_parses_back(self):
         for game in ("sam", "jk"):
             with self.subTest(game=game):
                 path, manifest = self._payload(game)
@@ -205,29 +215,20 @@ class CiaTests(unittest.TestCase):
                 self.assertTrue(
                     all(e["hash_ok"] for e in parsed["exefs_files"]))
                 names = [e["name"] for e in parsed["exefs_files"]]
-                self.assertEqual(names, [".code", "banner", "icon"])
+                expected = [".code", "banner", "icon"] if game == "jk" else [".code", "icon"]
+                self.assertEqual(names, expected)
 
-    def test_banners_present_and_sounds_distinct(self):
-        banners = {}
-        for game in ("sam", "jk"):
-            path, _manifest = self._payload(game)
-            banners[game] = parse_cia(assemble_cia(path))["banner"]
-        for game, banner in banners.items():
-            with self.subTest(game=game):
-                cgfx = banner["cgfx"]
-                self.assertEqual(
-                    (cgfx["texture_width"], cgfx["texture_height"]),
-                    (256, 128))
-                self.assertEqual(cgfx["texture_format"], 0)  # RGBA8
-                sound = banner["sound"]
-                self.assertEqual(sound["channels"], 2)
-                self.assertEqual(sound["sample_rate"], 32000)
-                self.assertGreater(sound["seconds"], 0)
-                self.assertLessEqual(sound["seconds"], 3.0)
-        sam_sound = banners["sam"]["sound"]
-        jk_sound = banners["jk"]["sound"]
-        self.assertNotEqual(sam_sound["sha256"], jk_sound["sha256"])
-        self.assertNotEqual(sam_sound["seconds"], jk_sound["seconds"])
+    def test_jedi_academy_banner_retained(self):
+        path, _manifest = self._payload("jk")
+        banner = parse_cia(assemble_cia(path))["banner"]
+        cgfx = banner["cgfx"]
+        self.assertEqual((cgfx["texture_width"], cgfx["texture_height"]), (256, 128))
+        self.assertEqual(cgfx["texture_format"], 0)  # RGBA8
+        sound = banner["sound"]
+        self.assertEqual(sound["channels"], 2)
+        self.assertEqual(sound["sample_rate"], 32000)
+        self.assertGreater(sound["seconds"], 0)
+        self.assertLessEqual(sound["seconds"], 3.0)
 
     def test_tampered_payload_is_caught(self):
         path, _manifest = self._payload("jk")
@@ -507,6 +508,31 @@ class OutputTests(unittest.TestCase):
         result = copy_to_sd(self.out_dir, card, verify=True)
         self.assertEqual(result["files"], len(self.copies))
         self.assertEqual(verify_tree(self.copies, card), [])
+
+    def test_copy_to_sd_preserves_sam_settings_and_saves(self):
+        card = Path(self._tmp.name) / "sdcard"
+        card.mkdir()
+        controls = "sam3ds/data/Controls/Controls0.ctl"
+        settings = "sam3ds/data/Scripts/PersistentSymbols.ini"
+        tse_controls = "sam3ds-tse/data/Controls/Controls0.ctl"
+        tse_settings = "sam3ds-tse/data/Scripts/PersistentSymbols.ini"
+        save = "sam3ds/data/SaveGame/Player0/Quick/test.sav"
+        installer = "cias/sam3ds.cia"
+        protected = (controls, settings, tse_controls, save)
+        for rel in (*protected, installer):
+            path = card / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"existing")
+        source = Path(self._tmp.name) / "new"
+        source.write_bytes(b"package")
+        package = [(str(source), rel) for rel in (controls, settings, tse_controls,
+                                                 tse_settings, installer)]
+        assemble(package, self.out_dir)
+        result = copy_to_sd(self.out_dir, card, verify=True)
+        self.assertEqual(result["files"], 2)
+        self.assertTrue(all((card / rel).read_bytes() == b"existing" for rel in protected))
+        self.assertEqual((card / installer).read_bytes(), b"package")
+        self.assertEqual((card / tse_settings).read_bytes(), b"package")
 
     def test_copy_to_sd_refuses_system_root_and_missing_root(self):
         assemble(self.copies, self.out_dir)

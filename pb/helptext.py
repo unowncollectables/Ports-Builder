@@ -408,10 +408,10 @@ HELP_SECTIONS = [
         "come along -- the builder only checks that the file is there "
         "and looks like a controls file; it never compares it against "
         "a fixed copy.\n\n"
-        "Nothing else is added, and the builder never deletes or "
-        "overwrites your saves. If you chose a folder or a .zip file "
-        "instead of the SD card, you get exactly this same layout, "
-        "ready to copy to the top of the card.",
+        "The builder never deletes or overwrites your saves. Copy to SD "
+        "keeps any existing Serious Sam controls and settings. If you "
+        "have an install and are copying a folder or .zip by hand, "
+        "back up your files and install just the updated .cia.",
     ),
     (
         "Installing the .cia with FBI",

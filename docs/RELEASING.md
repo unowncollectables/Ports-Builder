@@ -8,13 +8,6 @@ templates — no game data and no finished `.cia` is ever involved; users
 supply their own game files, and the app assembles each game's installer
 on the user's machine at build time.
 
-> **Note (Dec 9, 2026):** the GitHub repo still contains an `assets/cia/`
-> folder from the first push, holding the two finished `.cia` files that
-> were bundled before the builder-makes-the-CIA design landed. Per Nate's
-> ruling ("leave until next push then you can remove them"), the **next
-> push removes that folder** from the repo. The local project tree no
-> longer has it.
-
 ## Cutting a release
 
 1. **Bump the version** in `pb/__init__.py` (`VERSION = "x.y.z"`).
@@ -44,11 +37,11 @@ the build in non-CIA form, with every part hashed in that folder's
 
 1. Build the new port build's `.cia` locally the usual way (it never
    enters the repo).
-2. Split it into a payload and attach the game's banner:
-   `python tools/make_payload.py <game> <path-to-new.cia> --banner`.
-   This replaces the payload parts and manifest, and proves the split
-   is lossless (the assembler reproduces the original CIA byte-for-byte
-   before the banner is added).
+2. Split it into a payload. For a byte-identical installer, like Sam 1.52.0:
+   `python tools/make_payload.py sam <path-to-new.cia> --label "Build 52" --version 1.52.0 --out-name sam3ds.cia --exact`.
+   `--exact` uses the pinned CIA's original icon without adding the builder's
+   custom banner; the tool verifies the default assembly against the source CIA.
+   Omit it for the existing builder-added banner workflow (e.g. Jedi Academy).
 3. Update the game's entry in `data/pins.json` (build label, version,
    raw version) to match.
 4. Re-run `python tools/check_no_game_data.py` and the tests, then cut a

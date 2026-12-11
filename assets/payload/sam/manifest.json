@@ -1,30 +1,27 @@
 {
- "build_label": "Build 49",
- "content_id": 921014275,
+ "build_label": "Build 52",
+ "content_id": 4097190275,
  "content_type": 0,
- "engine_version": "1.49.0",
+ "engine_version": "1.52.0",
  "game": "sam",
+ "include_banner": false,
  "origin": {
-  "cia_file": "sam3ds.cia",
-  "cia_sha256": "76c02b1a519bfeae87f80f89175db1aec8ab624bbc764a111f58daea09836121",
-  "cia_size": 4100544
+  "cia_file": "Serious-Sam-Dot-QA-1.52.0.cia",
+  "cia_sha256": "262d86a7f5750ea92b0f0e86b39a9a7881bdd8050852410150861ed9c25f1380",
+  "cia_size": 7329728
  },
  "out_name": "sam3ds.cia",
  "parts": {
-  "banner.cbmd": {
-   "sha256": "2fae97fcf3c1d84e95945dd99ca73d22d4105baf478ba904ae248ab0a1e12442",
-   "size": 227272
-  },
   "certs.bin": {
    "sha256": "c72e1ca561dc9bc80558589c63081c8a1078df4299803a6858f041f9cb10e635",
    "size": 2560
   },
   "code.bin": {
-   "sha256": "2dc107d234ac16c9f42631aa40d48019bb4fa798418a1f9b35cff09b4b38b3bf",
-   "size": 4044820
+   "sha256": "1291bf5557f948dd22f266d55f1c9c6b0631f5170b028e61dbba6600b9ae2c7f",
+   "size": 7274496
   },
   "exheader.bin": {
-   "sha256": "a094f9ce2d433dcd9515ae52a4bccf818fa2299dbadbd4e9aa69837f5a132127",
+   "sha256": "f05faf87fae3e1d8f25e816871a36fed1570e56b3d06b08bf18d987dd71cb97d",
    "size": 2048
   },
   "icon.bin": {
@@ -40,19 +37,19 @@
    "size": 15040
   },
   "ncch_header.bin": {
-   "sha256": "e4d4638240a35f8667f7e9a006398486122aa14ea3683727cb860cbaa02e7b28",
+   "sha256": "67f634bec398c4ea2d9974498d777174f337aebe9ede3c771dfa05e7452da9ce",
    "size": 512
   },
   "ticket.bin": {
-   "sha256": "22e51ae98cf15aa958af7f3689fa767fad733a5d9f8f6c236ee19e95ff726b5b",
+   "sha256": "88b11797d6948ed663ad40829422e1aadf42a7c5ac64d262a03e86700b33fa78",
    "size": 848
   },
   "tmd.bin": {
-   "sha256": "61f4ec5c6157f9884fd35963ff8c4f9313d7a9128148d22a60a8cd8ae08d977e",
+   "sha256": "1643c7799f6ff9b51df69558fcc8078af03c88ea4df7b3b4e323663e23b6bf4c",
    "size": 2868
   }
  },
  "product_code": "CTR-P-SAM19",
  "title_id": "0x00040000053A1300",
- "title_version_raw": 1808
+ "title_version_raw": 1856
 }

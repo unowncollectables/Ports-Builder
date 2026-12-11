@@ -12,7 +12,7 @@ Rules (any hit fails the check, exit 1, offenders listed):
   1. No file anywhere may carry a game-data extension:
      .gro .pk3 .iso .nds .sav .wld .tex
   2. No single file may be larger than 8 MiB. (The largest payload
-     part, Sam's program code, is ~4.0 MiB.)
+     part, Sam's program code, is ~6.9 MiB.)
   3. No *.cia file may exist anywhere in the tree - a finished
      installer is a build output, never shipped content.
   4. assets/payload/ may contain ONLY payload parts:

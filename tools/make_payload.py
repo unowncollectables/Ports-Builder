@@ -85,13 +85,16 @@ def main(argv=None):
     ap.add_argument("--version", required=True, help='e.g. "1.49.0"')
     ap.add_argument("--out-name", default=None,
                     help="output CIA file name (default: source file name)")
+    ap.add_argument("--exact", action="store_true",
+                    help="default to the exact source CIA; do not add a custom banner")
     args = ap.parse_args(argv)
 
     with open(args.cia_path, "rb") as fh:
         original = fh.read()
     parsed = cia_mod.parse_cia(original)
     parts = extract_parts(original)
-    parts["banner.cbmd"] = make_banners.build_cbmd(args.game)
+    if not args.exact:
+        parts["banner.cbmd"] = make_banners.build_cbmd(args.game)
 
     manifest = {
         "game": args.game,
@@ -114,10 +117,17 @@ def main(argv=None):
         },
     }
 
+    if args.exact:
+        manifest["include_banner"] = False
+
     # Lossless-split proof: reassemble without the banner and demand
     # the original CIA back, byte for byte.
     dest_dir = os.path.join(_ROOT, "assets", "payload", args.game)
     os.makedirs(dest_dir, exist_ok=True)
+    if args.exact:
+        stale_banner = os.path.join(dest_dir, "banner.cbmd")
+        if os.path.isfile(stale_banner):
+            os.unlink(stale_banner)
     for name, data in parts.items():
         with open(os.path.join(dest_dir, name), "wb") as fh:
             fh.write(data)
@@ -130,7 +140,13 @@ def main(argv=None):
         raise SystemExit(
             "FAIL: reassembly does not reproduce the original CIA "
             f"(rebuilt {len(rebuilt)} bytes vs original {len(original)})")
-    with_banner = cia_mod.assemble_cia(dest_dir, include_banner=True)
+    if args.exact:
+        if cia_mod.assemble_cia(dest_dir) != original:
+            raise SystemExit("FAIL: default assembly does not reproduce the original CIA")
+        print(f"{args.game}: exact payload written; default assembly reproduces "
+              f"{len(original)} bytes sha256 {manifest['origin']['cia_sha256']}")
+        return 0
+    with_banner = cia_mod.assemble_cia(dest_dir)
     info = cia_mod.parse_cia(with_banner)
     banner = info["banner"]
     print(f"{args.game}: payload written to {dest_dir}")
